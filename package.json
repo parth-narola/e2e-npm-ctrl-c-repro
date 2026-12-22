@@ -1,0 +1,12 @@
+{
+  "name": "e2e-npm-ctrl-c-repro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "e2e run --workers 1",
+    "count-signals": "node count-signals.js"
+  },
+  "devDependencies": {
+    "e2e": "0.26.1"
+  }
+}
