@@ -1,11 +1,13 @@
-# One Ctrl-C under `npm test` / `npx e2e run` is treated as two
+# One Ctrl-C under `npm test` / `npx e2e run` can be treated as two
 
-Pressing Ctrl-C once while `e2e run` is started through npm (`npm test`, `npx e2e run`) prints both
+On macOS, pressing Ctrl-C once while `e2e run` is started through npm (`npm test`, `npx e2e run`) prints both
 "interrupted" and "interrupted again", and the run is force-stopped. Started directly, the same single
 Ctrl-C stops gracefully.
 
-npm forwards SIGINT to its child, and the terminal also sends SIGINT to the whole foreground process
-group, so the e2e process receives two signals about 1 ms apart for one key press.
+The terminal sends SIGINT to the whole foreground process group, and npm also forwards SIGINT to the
+shell that runs the script. When that shell is bash (macOS's `/bin/sh`), bash replaces itself with the
+command, so the e2e process receives both signals, about 1 ms apart, for one key press. With dash
+(Debian/Ubuntu's `/bin/sh`), only one arrives and the run stops gracefully.
 
 No browser or device is needed: the config uses an empty engine and the one test just waits 20 s.
 
@@ -52,4 +54,14 @@ Started directly, both versions print only the first line, and the test is repor
 
 Expected: one Ctrl-C is one interrupt, whichever way e2e was started.
 
-Tested on macOS (Node 24.19.0, npm 11.17.0).
+## Where it happens
+
+| Setup | `npm test` | `npx e2e run` |
+| --- | --- | --- |
+| macOS, default `/bin/sh` (bash) | two signals | two signals |
+| Debian, default `/bin/sh` (dash) | one signal | one signal |
+| Debian, npm `script-shell` set to `/bin/bash` | two signals | one signal |
+| Debian, `/bin/sh` linked to bash | two signals | two signals |
+
+macOS: Node 24.19.0, npm 11.17.0. Debian: `node:24-slim` Docker image (Node 24.24.0, npm 11.21.3), with
+Ctrl-C typed into a pseudo-terminal through `script`.
